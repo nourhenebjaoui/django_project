@@ -1,35 +1,25 @@
-
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import User, Doctor, Patient, Specialty
 from AppointmentApp.models import Appointment
 
 
-admin.site.register(User, UserAdmin)
+@admin.register(User)
+class UserAdminPerso(UserAdmin):
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ("Informations", {
+            'fields': ("email", "first_name", "last_name")
+        }),
+    )
 
 
-class AppointmentInline(admin.TabularInline):
+class AppointmentStacked(admin.StackedInline):
     model = Appointment
-    extra = 0
-    fields = (
-        'patient',
-        'appointment_date',
-        'reason',
-        'status',
-        'duration_minutes',
-    )
-    readonly_fields = (
-        'patient',
-        'appointment_date',
-        'reason',
-        'status',
-        'duration_minutes',
-    )
-    can_delete = False
+    extra = 1
 
 
 @admin.register(Doctor)
-class DoctorAdmin(admin.ModelAdmin):
+class DoctorPersoClass(admin.ModelAdmin):
     fields = (
         'username',
         'password',
@@ -40,16 +30,21 @@ class DoctorAdmin(admin.ModelAdmin):
         'phone',
         'specialties',
     )
-    inlines = [AppointmentInline]
+    inlines = [AppointmentStacked]
 
     def get_readonly_fields(self, request, obj=None):
         if obj:
             return ['license_number']
         return []
 
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_password(obj.password)
+        return super().save_model(request, obj, form, change)
+
 
 @admin.register(Patient)
-class PatientAdmin(admin.ModelAdmin):
+class PatientPersoClass(admin.ModelAdmin):
     fields = (
         'username',
         'password',
@@ -60,11 +55,17 @@ class PatientAdmin(admin.ModelAdmin):
         'phone',
         'birth_date',
     )
+    inlines = [AppointmentStacked]
 
     def get_readonly_fields(self, request, obj=None):
         if obj:
             return ['national_id']
         return []
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.set_password(obj.password)
+        return super().save_model(request, obj, form, change)
 
 
 admin.site.register(Specialty)
